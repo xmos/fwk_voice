@@ -233,18 +233,20 @@ void agc_process_frame(agc_state_t *agc,
                 if (float_s32_gt(lc_target_gain, agc->lc_gain)) {
                     agc->lc_gain = lc_target_gain;
                 }
-                lc_scale[idx] = use_exp_float(agc->lc_gain, lc_target_gain.exp);
+                lc_scale[idx] = use_exp_float(agc->lc_gain, lc_scale_bfp.exp);
             } else if (float_s32_gt(lc_target_gain, agc->lc_gain)) {
                 agc->lc_gain = float_s32_mul(agc->lc_gain, agc->config.lc_gamma_inc);
                 if (float_s32_gt(agc->lc_gain, lc_target_gain)) {
                     agc->lc_gain = lc_target_gain;
                 }
-                lc_scale[idx] = use_exp_float(agc->lc_gain, lc_target_gain.exp);
+                lc_scale[idx] = use_exp_float(agc->lc_gain, lc_scale_bfp.exp);
             } else {
                 break;
             }
         }
 
+        // The samples of a ramp down are larger than the target value, so the headroom is less.
+        bfp_s32_headroom(&lc_scale_bfp);
         bfp_s32_mul(&output_bfp, &output_bfp, &lc_scale_bfp);
     }
 
